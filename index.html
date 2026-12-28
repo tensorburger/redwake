@@ -159,12 +159,10 @@ dialog::backdrop{background:#0006}
   <label class="al2"><span>Adın</span><input type="text" id="a_ad" maxlength="30" autocomplete="nickname"></label>
   <label class="ya">Dil<select id="a_dil"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
   <label class="ya">Tema<select id="a_tema"><option value="sistem">Sistem</option><option value="acik">Açık</option><option value="koyu">Koyu</option></select></label>
+  <div class="ya"><span>Bu cihazdaki oturum</span><button class="dg" id="cik">Çıkış yap</button></div>
   <h3>Yanıtlar</h3>
   <label class="al2"><span>Kalıcı talimat</span><textarea class="al" id="a_tal" maxlength="2000" placeholder="Örneğin: Kodlarda açıklamaları Türkçe yaz."></textarea><small>Bundan sonraki bütün mesajlarda dikkate alınır.</small></label>
   <label class="ya">En uzun yanıt<select id="a_sin"><option value="4096">Kısa</option><option value="8192">Normal</option><option value="12288">Uzun kod</option></select></label>
-  <h3>Bağlantı</h3>
-  <label class="al2"><span>Sunucu adresi</span><input type="url" id="a_sun" autocomplete="off"></label>
-  <div class="ya"><span>Bu cihazdaki oturum</span><button class="dg" id="cik">Çıkış yap</button></div>
   <h3>Sohbetler</h3>
   <p class="nt">Sohbetler, Redwake'i çalıştıran bilgisayarda saklanır. O bilgisayarın sahibi içeriği görebilir.</p>
   <div class="ya"><span>Bütün sohbetlerini sil</span><button class="dg sil" id="hsl">Hepsini sil</button></div>
@@ -174,8 +172,6 @@ dialog::backdrop{background:#0006}
 
 <div id="gir" hidden><form><div class="lg"><svg><use href="#logo"/></svg>Redwake</div><h1>Oturum aç</h1>
   <label class="al2"><span>Adın</span><input type="text" id="g_ad" maxlength="30" autocomplete="nickname" required></label>
-  <label class="al2"><span>Erişim kodu</span><input type="password" id="g_kod" autocomplete="current-password" required></label>
-  <label class="al2" id="g_sl"><span>Sunucu adresi</span><input type="url" id="g_sun" placeholder="https://" autocomplete="off"></label>
   <div class="hata" id="g_h" role="alert"></div><button class="dg ana">Devam et</button></form></div>
 
 <script>
@@ -183,13 +179,18 @@ const $ = id => document.getElementById(id);
 const kacis = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
 const simge = ad => `<svg><use href="#${ad}"/></svg>`;
 const YEREL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/* Yayındaki sayfa sunucunun adresini sunucu.json dosyasından okur; boşsa bu bilgisayardaki Redwake'i dener. */
+let SUNUCU = YEREL ? location.origin : 'http://127.0.0.1:8090';
+async function adresBul() {
+  if (YEREL) return;
+  try { const { adres } = await (await fetch('sunucu.json', { cache: 'no-store' })).json(); SUNUCU = /^https:\/\/[\w.-]+$/.test(adres) ? adres : 'http://127.0.0.1:8090'; } catch {}
+}
 
 /* ---------- Ayarlar ---------- */
-const A = { dil: /^tr/i.test(navigator.language) ? 'tr' : 'en', ad: '', kod: '', kisi: '', tema: 'sistem', talimat: '', sinir: 8192, sunucu: YEREL ? location.origin : '' };
+const A = { dil: /^tr/i.test(navigator.language) ? 'tr' : 'en', ad: '', kisi: '', tema: 'sistem', talimat: '', sinir: 8192 };
 try { Object.assign(A, JSON.parse(localStorage.redwake || '{}')); } catch {}
+delete A.kod; delete A.sunucu;
 if (!A.kisi) A.kisi = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-const davet = new URLSearchParams(location.hash.slice(1)).get('sunucu');
-if (davet && /^https:\/\//.test(davet)) { A.sunucu = davet.replace(/\/+$/, ''); A.kod = ''; history.replaceState(null, '', location.pathname); }
 function sakla() { try { localStorage.redwake = JSON.stringify(A); } catch {} }
 const koyuMu = matchMedia('(prefers-color-scheme:dark)');
 function temaUygula() { document.documentElement.dataset.tema = A.tema === 'sistem' ? (koyuMu.matches ? 'koyu' : 'acik') : A.tema; }
@@ -202,14 +203,14 @@ const EN = {
   'Önizleme': 'Preview', 'Önizlemeyi yenile': 'Reload preview', 'Önizlemeyi kapat': 'Close preview', 'Kod önizlemesi': 'Code preview', 'Önizle': 'Preview', 'İndir': 'Download', 'Kopyala': 'Copy', 'Kopyalandı': 'Copied', 'metin': 'text',
   'Kapat': 'Close', 'Genel': 'General', 'Adın': 'Your name', 'Dil': 'Language', 'Tema': 'Theme', 'Sistem': 'System', 'Açık': 'Light', 'Koyu': 'Dark', 'Yanıtlar': 'Responses', 'Kalıcı talimat': 'Custom instructions',
   'Örneğin: Kodlarda açıklamaları Türkçe yaz.': 'For example: Keep code comments short.', 'Bundan sonraki bütün mesajlarda dikkate alınır.': 'Applied to all your messages from now on.', 'En uzun yanıt': 'Maximum response length', 'Kısa': 'Short', 'Normal': 'Normal', 'Uzun kod': 'Long code',
-  'Bağlantı': 'Connection', 'Sunucu adresi': 'Server address', 'Bu cihazdaki oturum': 'Session on this device', 'Çıkış yap': 'Sign out',
+  'Bu cihazdaki oturum': 'Session on this device', 'Çıkış yap': 'Sign out',
   "Sohbetler, Redwake'i çalıştıran bilgisayarda saklanır. O bilgisayarın sahibi içeriği görebilir.": 'Chats are stored on the computer running Redwake. Its owner can see their contents.', 'Bütün sohbetlerini sil': 'Delete all your chats', 'Hepsini sil': 'Delete all',
-  'Vazgeç': 'Cancel', 'Sil': 'Delete', 'Yeniden adlandır': 'Rename', 'Sohbet seçenekleri': 'Chat options', 'Sohbet adı': 'Chat name', 'Oturum aç': 'Sign in', 'Erişim kodu': 'Access code', 'Devam et': 'Continue', 'Yanıtı kopyala': 'Copy response', 'Yeniden yanıtla': 'Regenerate',
+  'Vazgeç': 'Cancel', 'Sil': 'Delete', 'Yeniden adlandır': 'Rename', 'Sohbet seçenekleri': 'Chat options', 'Sohbet adı': 'Chat name', 'Oturum aç': 'Sign in', 'Devam et': 'Continue', 'Yanıtı kopyala': 'Copy response', 'Yeniden yanıtla': 'Regenerate',
   'Bugün': 'Today', 'Dün': 'Yesterday', 'Son 7 gün': 'Last 7 days', 'Daha eski': 'Older', 'Sonuç bulunamadı.': 'No results.', 'Sohbetlerin burada görünecek.': 'Your chats will appear here.', 'Sırada bekliyor': 'Waiting in line', 'Redwake hazırlanıyor': 'Redwake is starting',
   'İyi geceler': 'Good night', 'Günaydın': 'Good morning', 'Merhaba': 'Hello', 'İyi akşamlar': 'Good evening', 'Sohbet silinsin mi?': 'Delete this chat?', '"{}" kalıcı olarak silinecek.': '"{}" will be permanently deleted.', 'Bütün sohbetlerin silinsin mi?': 'Delete all your chats?', 'Bu işlem geri alınamaz.': 'This cannot be undone.',
-  "Redwake'e şu an ulaşılamıyor.": "Redwake can't be reached right now.", 'Sunucu adresini https:// ile birlikte yaz.': 'Enter the server address, including https://.',
+  "Redwake'e şu an ulaşılamıyor.": "Redwake can't be reached right now.", 
   'Mesaj çok uzun. Kısaltıp tekrar dene.': 'Your message is too long. Shorten it and try again.', 'Yanıt oluşturulamadı. Tekrar dene.': "Couldn't create a response. Try again.", 'Yanıt yarıda kesildi. Tekrar dene.': 'The response was interrupted. Try again.',
-  'Erişim kodu yanlış.': 'Wrong access code.', 'Çok fazla deneme yapıldı. Bir dakika sonra tekrar dene.': 'Too many attempts. Try again in a minute.', 'Sohbet bulunamadı.': 'Chat not found.', 'Geçersiz istek': 'Invalid request', 'Bulunamadı': 'Not found', 'Mesaj çok uzun.': 'Your message is too long.', 'Mesaj boş.': 'Your message is empty.',
+  'Sohbet bulunamadı.': 'Chat not found.', 'Geçersiz istek': 'Invalid request', 'Bulunamadı': 'Not found', 'Mesaj çok uzun.': 'Your message is too long.', 'Mesaj boş.': 'Your message is empty.',
   'Mesaj çok uzun. En fazla 40.000 karakter olabilir.': 'Your message is too long. The limit is 40,000 characters.', 'Önce yanıtın bitmesini bekle.': 'Wait for the response to finish first.', 'Şu an çok yoğun. Birazdan tekrar dene.': "It's busy right now. Try again shortly.", 'Sürdürülecek yanıt yok.': 'There is no response to continue.',
 };
 const c = s => A.dil === 'en' ? EN[s] ?? s : s;
@@ -226,12 +227,11 @@ const ULASILAMIYOR = "Redwake'e şu an ulaşılamıyor.";
 async function api(yol, govde) {
   let r;
   try {
-    r = await fetch(A.sunucu + yol, { method: govde ? 'POST' : 'GET', body: govde && JSON.stringify(govde),
-      headers: { 'X-Kod': encodeURIComponent(A.kod), 'X-Kisi': A.kisi, ...(govde && { 'Content-Type': 'application/json' }) } });
+    r = await fetch(SUNUCU + yol, { method: govde ? 'POST' : 'GET', body: govde && JSON.stringify(govde),
+      headers: { 'X-Kisi': A.kisi, ...(govde && { 'Content-Type': 'application/json' }) } });
   } catch { throw new Error(c(ULASILAMIYOR)); }
   const j = await r.json().catch(() => null);
   if (!j) throw new Error(c(ULASILAMIYOR));
-  if (r.status === 401) girisAc(c(j.hata));
   if (!r.ok) throw new Error(c(j.hata));
   return j;
 }
@@ -456,33 +456,31 @@ function sohbetSil(id) { const s = sohbetler.find(x => x.id === id); onay(c('Soh
 
 /* ---------- Ayarlar penceresi ve giriş ---------- */
 function kisiCiz() { $('av').textContent = (A.ad[0] || '?').toLocaleUpperCase('tr'); $('adg').textContent = A.ad; const s = new Date().getHours(); $('sel').textContent = `${c(s < 6 ? 'İyi geceler' : s < 12 ? 'Günaydın' : s < 18 ? 'Merhaba' : 'İyi akşamlar')}, ${A.ad}`; }
-$('aay').onclick = () => { $('a_ad').value = A.ad; $('a_tema').value = A.tema; $('a_dil').value = A.dil; $('a_tal').value = A.talimat; $('a_sin').value = A.sinir; $('a_sun').value = A.sunucu; $('ayr').showModal(); };
+$('aay').onclick = () => { $('a_ad').value = A.ad; $('a_tema').value = A.tema; $('a_dil').value = A.dil; $('a_tal').value = A.talimat; $('a_sin').value = A.sinir; $('ayr').showModal(); };
 $('a_ad').onchange = e => { if (e.target.value.trim()) { A.ad = e.target.value.trim(); sakla(); kisiCiz(); } else e.target.value = A.ad; };
 $('a_dil').onchange = e => { A.dil = e.target.value; sakla(); dilUygula(); kisiCiz(); mesajCiz(); gecmisCiz(); drmCiz(); };
 $('a_tema').onchange = e => { A.tema = e.target.value; sakla(); temaUygula(); };
 $('a_tal').onchange = e => { A.talimat = e.target.value.trim(); sakla(); };
 $('a_sin').onchange = e => { A.sinir = +e.target.value; sakla(); };
-$('a_sun').onchange = e => { const v = adresDuzelt(e.target.value); if (!v) { e.target.value = A.sunucu; return; } if (v !== A.sunucu) { A.sunucu = v; A.kod = ''; sakla(); $('ayr').close(); girisAc(); } };
 $('hsl').onclick = () => onay(c('Bütün sohbetlerin silinsin mi?'), c('Bu işlem geri alınamaz.'), async () => { await api('/api/hepsini_sil', { tamam: true }); $('ayr').close(); yeniSohbet(); await gecmisAl(); });
-$('cik').onclick = () => { A.kod = ''; sakla(); $('ayr').close(); yeniSohbet(); girisAc(); };
+$('cik').onclick = () => { A.ad = ''; sakla(); $('ayr').close(); yeniSohbet(); girisAc(); };
 document.querySelectorAll('[data-kapat]').forEach(d => { d.onclick = () => d.closest('dialog').close(); });
 $('ayr').onclick = e => { if (e.target === $('ayr')) $('ayr').close(); };
-function adresDuzelt(v) { try { const u = new URL(v.trim()); return /^https?:$/.test(u.protocol) ? u.origin : ''; } catch { return ''; } }
-function girisAc(hata = '') { if ($('gir').hidden) { $('g_ad').value = A.ad; $('g_kod').value = ''; $('g_sun').value = A.sunucu; $('g_sl').hidden = YEREL; $('gir').hidden = false; $(A.ad ? 'g_kod' : 'g_ad').focus(); } $('g_h').textContent = hata; }
+function girisAc() { $('g_ad').value = A.ad; $('g_h').textContent = ''; $('gir').hidden = false; $('g_ad').focus(); }
 $('gir').firstChild.onsubmit = async e => {
-  e.preventDefault(); $('g_h').textContent = ''; const s = adresDuzelt($('g_sun').value); if (!s) { $('g_h').textContent = c('Sunucu adresini https:// ile birlikte yaz.'); return; }
-  A.ad = $('g_ad').value.trim(); A.kod = $('g_kod').value.trim(); A.sunucu = s;
+  e.preventDefault(); $('g_h').textContent = ''; const ad = $('g_ad').value.trim(); if (!ad) return; A.ad = ad;
   try { await gecmisAl(); sakla(); kisiCiz(); $('gir').hidden = true; yeniSohbet(); } catch (h) { $('g_h').textContent = h.message; }
 };
 let kapali = false;
-function drmCiz() { $('drm').textContent = kapali ? c(ULASILAMIYOR) : hazir || !A.sunucu ? '' : c('Redwake hazırlanıyor'); $('drm').classList.toggle('hata', kapali); if (!$('gir').hidden && (kapali || $('g_h').dataset.kapali)) { $('g_h').textContent = kapali ? c(ULASILAMIYOR) : ''; $('g_h').dataset.kapali = kapali ? '1' : ''; } }
+function drmCiz() { $('drm').textContent = kapali ? c(ULASILAMIYOR) : hazir ? '' : c('Redwake hazırlanıyor'); $('drm').classList.toggle('hata', kapali); if (!$('gir').hidden && (kapali || $('g_h').dataset.kapali)) { $('g_h').textContent = kapali ? c(ULASILAMIYOR) : ''; $('g_h').dataset.kapali = kapali ? '1' : ''; } }
 async function durumBak() {
-  if (A.sunucu) try { const r = await fetch(A.sunucu + '/api/durum', { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw 0; hazir = (await r.json()).hazir; if (kapali) { kapali = false; $('mh').textContent = ''; if ($('gir').hidden) gecmisAl().catch(() => {}); } } catch { hazir = false; kapali = true; }
+  if (kapali) await adresBul();
+  try { const r = await fetch(SUNUCU + '/api/durum', { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw 0; hazir = (await r.json()).hazir; if (kapali) { kapali = false; $('mh').textContent = ''; if ($('gir').hidden) gecmisAl().catch(() => {}); } } catch { hazir = false; kapali = true; }
   drmCiz(); setTimeout(durumBak, hazir ? 10000 : 2500);
 }
 
-dilUygula(); yanAyarla(!dar.matches); kisiCiz(); mesajCiz(); durumBak();
-if (A.ad && A.kod && A.sunucu) gecmisAl().catch(() => {}); else girisAc();
+dilUygula(); yanAyarla(!dar.matches); kisiCiz(); mesajCiz(); if (!A.ad) girisAc();
+adresBul().then(() => { durumBak(); if (A.ad) gecmisAl().catch(() => {}); });
 </script>
 </body>
 </html>
